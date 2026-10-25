@@ -1,12 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import CountBeat from "@/components/count-beat";
 import Eyebrow from "@/components/eyebrow";
 import PosterWall from "@/components/poster-wall";
 import Reveal from "@/components/reveal";
 import ScrollDown from "@/components/scroll-down";
 import SocialLinks from "@/components/social-links";
-import GenreSection from "@/components/genre-section";
+import GenreStack from "@/components/genre-stack";
 import ReviewIndex from "@/components/review-index";
 import HashTarget from "@/components/hash-target";
 import SnapScope from "@/components/snap-scope";
@@ -24,8 +23,9 @@ export const metadata: Metadata = {
 };
 
 /*
- * The landing page runs: hero, quote, the count, one panel per genre, then the
- * review index itself. The index used to be a click away behind a closing panel, which
+ * The landing page runs: hero, quote, the stacked genre cards, then the review
+ * index itself. The count panel is gone; the hero and the genre cards carry
+ * the numbers. The index used to be a click away behind a closing panel, which
  * left no sign that there was anything below the fold; now the page simply
  * keeps going into it. /reviews is kept alive as a redirect here, so old
  * links and ?genre= still work, but there is only one index.
@@ -46,16 +46,10 @@ export default async function LandingPage() {
     .map((review) => review.cover)
     .filter((cover): cover is string => Boolean(cover));
 
-  const genreIds: Record<Genre, string> = {
-    Books: "books",
-    Film: "film",
-    Anime: "anime",
-  };
-
   return (
     <>
       <HashTarget />
-      <SnapScope untilId="all-reviews" />
+      <SnapScope untilId="genres" />
 
       <main>
         {/* Hero */}
@@ -65,41 +59,41 @@ export default async function LandingPage() {
         >
           <PosterWall covers={covers} />
 
-          <div className="relative z-[1] flex flex-col items-center">
+          {/*
+            The title sits on a solid card so the poster wall behind it can run
+            bright. The two links are the shortcut past the intro: straight to
+            the index, or straight to the newest review.
+          */}
+          <div className="relative z-[1] flex max-w-[760px] flex-col items-center rounded-[28px] bg-ink px-7 py-10 sm:px-14 sm:py-12">
             <h1 className="m-0 max-w-[13ch] font-serif text-display leading-[0.92] font-medium tracking-[-0.02em] text-fg-bright italic">
               Ramyan Reviews
             </h1>
-            <p className="mt-8 max-w-[520px] font-serif text-lg leading-[1.6] text-fg-quote">
+            <p className="mt-6 max-w-[520px] font-serif text-lg leading-[1.6] text-fg-quote">
               Books, films, and anime, reviewed as I finish them.
             </p>
-            <SocialLinks className="mt-9" />
+            <div className="mt-8 flex flex-wrap justify-center gap-x-7 gap-y-3 text-xs font-semibold tracking-[0.08em] uppercase">
+              <a href="#all-reviews" className="text-accent transition-colors hover:text-fg-bright">
+                ( Browse {reviews.length} reviews )
+              </a>
+              {reviews[0] ? (
+                <Link href={`/reviews/${reviews[0].slug}`} className="text-fg-quote transition-colors hover:text-fg-bright">
+                  ( Latest: {reviews[0].title} )
+                </Link>
+              ) : null}
+            </div>
+            <SocialLinks className="mt-8" />
           </div>
 
           {/*
-            The corner rail. mesh3d anchors its labels to the four corners and
-            never moves them, which leaves the middle of the screen to the
-            title and makes the hero read as a frame rather than as the top of
-            a page.
-
-            Only the bottom two corners are used. The header is fixed on this
-            route and fades in over the top two as soon as you scroll, so
-            anything put up there would either collide with it or have to
-            duplicate the scroll cue that is already at the foot. The count
-            moved out of the centre column and into the right corner: it now
-            has a whole panel of its own further down, and stating it twice in
-            one screen was neither emphasis nor information.
+            Only the scroll cue is left at the foot. The corner labels it used
+            to share the row with could not be read over a wall this bright,
+            and the count they carried is now the first link on the card.
           */}
-          <div className="absolute inset-x-0 bottom-10 z-[1] flex items-end justify-between px-6 sm:px-10 lg:px-[72px]">
-            <Eyebrow className="hidden sm:block">Since 2023</Eyebrow>
-
-            <div className="flex flex-1 flex-col items-center gap-4">
+          <div className="absolute inset-x-0 bottom-8 z-[1] flex justify-center">
+            <div className="flex flex-col items-center gap-3 rounded-[18px] bg-ink px-5 pt-3 pb-4">
               <Eyebrow>Scroll</Eyebrow>
               <ScrollDown targetId="quote" label="Down to the quote" />
             </div>
-
-            <Eyebrow tone="accent" className="hidden sm:block">
-              {reviews.length} reviews
-            </Eyebrow>
           </div>
         </section>
 
@@ -143,68 +137,12 @@ export default async function LandingPage() {
             </Reveal>
 
             <div className="absolute bottom-10">
-              <ScrollDown targetId="counts" label="Down to the count" />
+              <ScrollDown targetId="genres" label="Down to the genres" />
             </div>
           </section>
         ) : null}
 
-        {/*
-          How much of it there is, given a screen. mesh3d spends a whole
-          viewport on each of its figures and assembles the digits out of a
-          particle field; this is the same beat at the scale a reading site can
-          carry, and it replaces the one line of small caps that used to state
-          the total in the hero.
-        */}
-        <section
-          id="counts"
-          className="panel relative flex min-h-screen flex-col items-center justify-center bg-ink px-6 py-20"
-        >
-          <Reveal className="flex w-full flex-col items-center">
-            <Eyebrow className="mb-12 text-center">Everything so far</Eyebrow>
-            <CountBeat
-              beats={[
-                {
-                  value: reviews.length,
-                  label: "Reviews",
-                  note: "Everything published since 2023.",
-                },
-                {
-                  value: byGenre.Books?.length ?? 0,
-                  label: "Books",
-                  note: "Novels, mostly finished on the GO.",
-                },
-                {
-                  value: byGenre.Film?.length ?? 0,
-                  label: "Film",
-                  note: "Seen in a cinema wherever possible.",
-                },
-                {
-                  value: byGenre.Anime?.length ?? 0,
-                  label: "Anime",
-                  note: "Series and features together.",
-                },
-              ]}
-            />
-          </Reveal>
-
-          <div className="absolute bottom-10">
-            <ScrollDown targetId="books" label="Down to Books" />
-          </div>
-        </section>
-
-        {GENRES.map((genre, index) => {
-          const next = GENRES[index + 1];
-          return (
-            <GenreSection
-              key={genre}
-              genre={genre}
-              reviews={byGenre[genre] ?? []}
-              id={genreIds[genre]}
-              next={next ? genreIds[next] : "all-reviews"}
-              nextLabel={next ? `Down to ${next}` : "Down to all reviews"}
-            />
-          );
-        })}
+        <GenreStack byGenre={byGenre} />
 
         {/*
           The index, on the same page rather than behind a click. The top

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Cover from "@/components/cover";
-import Stars from "@/components/stars";
+import { formatRating } from "@/components/stars";
 import { formatDate, type Review } from "@/lib/format";
 import type { Genre } from "@/lib/genre";
 
@@ -43,6 +43,7 @@ export default function MoreInGenre({
                 title={review.title}
                 genre={review.genre}
                 cover={review.cover}
+                rounded="rounded-[12px]"
                 letterClassName="text-[44px]"
                 sizes="(min-width: 640px) 150px, 40vw"
               />
@@ -53,9 +54,10 @@ export default function MoreInGenre({
                 {review.subject}
               </p>
               {review.rating ? (
-                <div className="mt-2">
-                  <Stars rating={review.rating} size={12} />
-                </div>
+                <p className="mt-2 text-sm font-bold tracking-[-0.02em] text-accent" aria-label={`${formatRating(review.rating)} out of 5`}>
+                  {formatRating(review.rating)}
+                  <span className="font-semibold text-fg-faint">/5</span>
+                </p>
               ) : (
                 <p className="mt-2 text-xs text-fg-faint">
                   {formatDate(review.date)}

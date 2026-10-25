@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Cover from "@/components/cover";
 import ReviewCard from "@/components/review-card";
 import GenreTag from "@/components/genre-tag";
+import RatingNotch from "@/components/rating-notch";
 import Stars from "@/components/stars";
 import { ChevronDownIcon } from "@/components/icons";
 import { GENRES, type Genre } from "@/lib/genre";
@@ -190,7 +191,7 @@ export default function ReviewIndex({ reviews }: { reviews: Review[] }) {
           />
         </nav>
 
-        <div className="flex items-center gap-5 pb-3 lg:gap-6">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pb-3 lg:gap-6">
           {anyRated ? (
             <>
               <SelectControl
@@ -306,7 +307,7 @@ function FeaturedReview({ review, flip }: { review: Review; flip: boolean }) {
     >
       <Link
         href={`/reviews/${review.slug}`}
-        className={`block w-[46%] max-w-[300px] sm:w-full ${
+        className={`relative block w-[46%] max-w-[300px] sm:w-full ${
           flip ? "sm:order-2" : ""
         }`}
         tabIndex={-1}
@@ -316,9 +317,11 @@ function FeaturedReview({ review, flip }: { review: Review; flip: boolean }) {
           title={review.title}
           genre={review.genre}
           cover={review.cover}
+          rounded="rounded-[16px]"
           letterClassName="text-[92px]"
           sizes="(min-width: 640px) 300px, 46vw"
         />
+        {review.rating ? <RatingNotch rating={review.rating} /> : null}
       </Link>
 
       <div className={flip ? "sm:order-1" : ""}>
@@ -341,12 +344,6 @@ function FeaturedReview({ review, flip }: { review: Review; flip: boolean }) {
         <p className="mt-2 font-serif text-base text-fg-quote italic lg:text-lg">
           {review.subject}
         </p>
-
-        {review.rating ? (
-          <div className="mt-4">
-            <Stars rating={review.rating} size={15} />
-          </div>
-        ) : null}
 
         <p className="mt-5 max-w-[52ch] font-serif text-base leading-[1.6] text-fg-body lg:text-lg">
           {review.excerpt}

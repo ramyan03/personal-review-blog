@@ -12,6 +12,7 @@ export default function Cover({
   cover,
   className = "",
   letterClassName = "",
+  rounded = "rounded-[3px]",
   ring = false,
   priority = false,
   sizes = "(min-width: 1280px) 20vw, (min-width: 640px) 30vw, 40vw",
@@ -21,6 +22,8 @@ export default function Cover({
   cover?: string | null;
   className?: string;
   letterClassName?: string;
+  /** Corner radius class; the index and review page use larger, softer corners. */
+  rounded?: string;
   ring?: boolean;
   /** Set on artwork that is above the fold, so it is not deferred. */
   priority?: boolean;
@@ -30,7 +33,7 @@ export default function Cover({
 
   return (
     <div
-      className={`relative flex items-center justify-center overflow-hidden rounded-[3px] ${className}`}
+      className={`relative flex items-center justify-center overflow-hidden ${rounded} ${className}`}
       style={{
         aspectRatio: "3 / 4",
         background: theme.posterBg,

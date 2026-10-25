@@ -24,6 +24,8 @@ export type GenreTheme = {
 
 export type GenrePanel = {
   background: string;
+  /** The same tint made opaque, for cards that stack over one another. */
+  card: string;
   heading: string;
   stat: string;
 };
@@ -33,6 +35,7 @@ export function genrePanel(genre: Genre): GenrePanel {
   const hue = HUE[genre] ?? HUE.Books;
   return {
     background: `oklch(var(--genre-panel-l) var(--genre-panel-c) ${hue} / var(--genre-panel-a))`,
+    card: `color-mix(in oklch, oklch(var(--genre-panel-l) var(--genre-panel-c) ${hue}) calc(var(--genre-panel-a) * 100%), var(--color-ink))`,
     heading: `oklch(var(--genre-head-l) var(--genre-head-c) ${hue})`,
     stat: `oklch(var(--genre-stat-l) var(--genre-stat-c) ${hue})`,
   };

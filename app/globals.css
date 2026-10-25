@@ -66,6 +66,12 @@
   --text-xl: 28px; /* section headings, page titles on small screens */
   --text-2xl: 44px; /* page titles */
   --text-display: clamp(44px, 9.5vw, 132px); /* headlines and genre panels */
+  /* Two additions to the scale, both for the redesign. Ratings are a numeral
+     cut into the cover now rather than a row of small stars, and a review's own
+     title needs to be large without running to four lines in a 720px column. */
+  --text-numeral: 56px; /* rating in the corner of an index cover */
+  --text-numeral-lg: 88px; /* rating on the review page */
+  --text-title: clamp(44px, 6vw, 96px); /* a review's title on its own page */
 }
 
 :root {
@@ -192,386 +198,114 @@ html {
   position: absolute;
   inset: 0;
   z-index: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  padding: 0 18px;
-  overflow: hidden;
-  opacity: 0.17;
-  pointer-events: none;
-  mask-image: radial-gradient(
-    ellipse 78% 62% at 50% 50%,
-    transparent 22%,
-    #000 78%
-  );
-}
-
-@media (min-width: 900px) {
-  .poster-wall {
-    grid-template-columns: repeat(5, 1fr);
-  }
-}
-
-.poster-col {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  will-change: transform;
-  animation: poster-drift-up 190s linear infinite;
+  justify-content: center;
+  gap: 16px;
+  overflow: hidden;
+  opacity: 0.45;
+  pointer-events: none;
 }
 
-.poster-col img {
-  width: 100%;
+.poster-row {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  will-change: transform;
+  animation: poster-drift-left 150s linear infinite;
+}
+
+.poster-row img {
+  width: clamp(112px, 12vw, 176px);
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: 3px;
+  border-radius: 10px;
   display: block;
 }
 
-/* Alternating direction and speed, so no two neighbours move together. */
-.poster-col-2,
-.poster-col-4 {
-  animation-name: poster-drift-down;
+/* Alternating direction and speed, so no two rows move together. */
+.poster-row-2 {
+  animation-name: poster-drift-right;
+  animation-duration: 180s;
 }
 
-.poster-col-2 {
-  animation-duration: 225s;
+.poster-row-3 {
+  animation-duration: 165s;
 }
 
-.poster-col-3 {
-  animation-duration: 162s;
+@keyframes poster-drift-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
-.poster-col-4 {
-  animation-duration: 254s;
-}
-
-.poster-col-5 {
-  animation-duration: 205s;
-}
-
-/* Columns 4 and 5 only exist on wide screens. */
-.poster-col-4,
-.poster-col-5 {
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .poster-col-4,
-  .poster-col-5 {
-    display: flex;
+@keyframes poster-drift-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 
 /*
- * Covers floating on each genre panel. The three genres used to share one row
- * of narrow columns; with a screen each, six covers fit at a readable size,
- * scattered by hand rather than on a grid so the cluster stays irregular. They
- * sit around the centred label rather than behind it. Each is a link to its
- * own review, and hovering one holds it still, brings it forward and drops a
- * line of the review underneath.
+ * The genre cards. Each sticks a little lower than the last, so the next one
+ * slides up over it and the earlier ones stay as edges above. Sticky does the
+ * work, so there is no script and nothing to stop for reduced motion: without
+ * animation it is still a stack, just one you scroll through.
  */
-.genre-drift {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+.genre-card {
+  position: sticky;
+  top: calc(88px + var(--stack-i) * 28px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 48px;
   overflow: hidden;
-  pointer-events: none;
+  min-height: min(76vh, 660px);
+  margin-bottom: 14vh;
+  padding: 36px 28px;
+  border-radius: 32px;
+  box-shadow: 0 -14px 40px rgb(0 0 0 / 0.35);
 }
 
-/* The wrapper carries position and the float; the image carries the tilt, so
-   the note underneath hangs straight rather than at an angle. */
-.genre-drift-item {
+.genre-card:last-child {
+  margin-bottom: 0;
+}
+
+@media (min-width: 1024px) {
+  .genre-card {
+    padding: 44px 52px;
+  }
+}
+
+.genre-card-word {
   position: absolute;
-  display: block;
-  pointer-events: auto;
-  animation: genre-float 22s ease-in-out infinite;
-
-  /* Staged entrance: each cover rises and settles a beat after the one before,
-     rather than the whole cluster appearing at once. */
-  opacity: 0;
-  translate: 0 26px;
-  scale: 0.94;
-  transition:
-    opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
-    translate 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
-    scale 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+  right: -0.06em;
+  bottom: -0.22em;
+  font-size: clamp(160px, 26vw, 380px);
+  line-height: 1;
+  color: var(--color-fg-bright);
+  opacity: 0.05;
+  pointer-events: none;
+  user-select: none;
 }
 
-.genre-drift.is-visible .genre-drift-item {
-  opacity: 1;
-  translate: 0 0;
-  scale: 1;
+.genre-card-cover {
+  transition: translate 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-/* The float only starts once the cover has arrived, so the two do not fight. */
-.genre-drift.is-visible .genre-drift-item {
-  animation-name: genre-float;
+.genre-card-cover:hover,
+.genre-card-cover:focus-visible {
+  translate: 0 -6px;
 }
 
-.genre-drift-item:nth-child(1) {
-  transition-delay: 0.04s;
-}
-.genre-drift-item:nth-child(2) {
-  transition-delay: 0.11s;
-}
-.genre-drift-item:nth-child(3) {
-  transition-delay: 0.18s;
-}
-.genre-drift-item:nth-child(4) {
-  transition-delay: 0.25s;
-}
-.genre-drift-item:nth-child(5) {
-  transition-delay: 0.32s;
-}
-.genre-drift-item:nth-child(6) {
-  transition-delay: 0.39s;
-}
-
-.genre-drift-item img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border-radius: 3px;
-  opacity: 0.42;
-  box-shadow: 0 18px 40px oklch(0 0 0 / 0.45);
-  transition:
-    opacity 0.4s ease,
-    scale 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
-    translate 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.genre-drift-item:hover,
-.genre-drift-item:focus-visible {
-  z-index: 5;
-  animation-play-state: paused;
-  outline: none;
-}
-
-/* Lift as well as scale. Scale alone reads as a zoom; the small rise is what
-   makes the held cover feel picked up off the panel rather than magnified. */
-.genre-drift-item:hover img,
-.genre-drift-item:focus-visible img {
-  opacity: 1;
-  scale: 1.035;
-  translate: 0 -4px;
-}
-
-/*
- * Quieting the room. Bringing one cover forward did not create a focal point
- * on its own, because the other five stayed exactly as bright. They now recede
- * while one is held. Deliberately only opacity: blurring or desaturating them
- * would announce the technique, and the point is that you notice the focus
- * rather than the effect.
- */
-.genre-drift:has(.genre-drift-item:hover) .genre-drift-item:not(:hover) img,
-.genre-drift:has(.genre-drift-item:focus-visible)
-  .genre-drift-item:not(:focus-visible)
-  img {
-  /* Held at two thirds of the resting 0.42 rather than dropped to a quarter of
-     it. The earlier value separated them so hard that the panel emptied around
-     the cursor; the point is a focal point, not a spotlight. */
-  opacity: 0.28;
-}
-
-.genre-drift-item:focus-visible img {
+.genre-card-cover:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
-}
-
-.genre-drift-note {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  width: max(100%, 190px);
-  max-width: 240px;
-  padding: 10px 12px;
-  border-radius: 3px;
-  background: oklch(0.12 0 0 / 0.94);
-  backdrop-filter: blur(6px);
-  color: oklch(0.85 0 0);
-  font-family: var(--font-serif);
-  font-size: 13px;
-  line-height: 1.45;
-  opacity: 0;
-  translate: 0 -8px;
-  pointer-events: none;
-  transition:
-    opacity 0.3s ease,
-    translate 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.genre-drift-note-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 5px;
-  color: var(--color-accent);
-  font-family: var(--font-sans);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-/* The rating sits with the title rather than on a line of its own, so the
-   note stays two lines whether or not a review is rated. */
-.genre-drift-note-stars {
-  flex: none;
-}
-
-.genre-drift-item:hover .genre-drift-note,
-.genre-drift-item:focus-visible .genre-drift-note {
-  opacity: 1;
-  translate: 0 0;
-  transition-delay: 0.12s;
-}
-
-/*
- * Six slots across the full width, kept clear of the middle where the genre
- * name sits. Widths are percentages with a ceiling so the covers grow with the
- * screen but never dominate it on an ultrawide.
- */
-.genre-drift-1 {
-  top: 12%;
-  left: 4%;
-  width: 20%;
-  max-width: 251px;
-  animation-delay: 0s;
-}
-
-.genre-drift-1 img {
-  rotate: -7deg;
-}
-
-.genre-drift-2 {
-  top: 50%;
-  left: 17%;
-  width: 16%;
-  max-width: 205px;
-  animation-delay: -3.6s;
-}
-
-.genre-drift-2 img {
-  rotate: 5deg;
-}
-
-.genre-drift-3 {
-  top: 6%;
-  left: 33%;
-  width: 15%;
-  max-width: 185px;
-  animation-delay: -7.2s;
-}
-
-.genre-drift-3 img {
-  rotate: 3deg;
-}
-
-.genre-drift-4 {
-  top: 54%;
-  right: 31%;
-  width: 16%;
-  max-width: 205px;
-  animation-delay: -10.8s;
-}
-
-.genre-drift-4 img {
-  rotate: -4deg;
-}
-
-.genre-drift-5 {
-  top: 10%;
-  right: 15%;
-  width: 18%;
-  max-width: 238px;
-  animation-delay: -14.4s;
-}
-
-.genre-drift-5 img {
-  rotate: 6deg;
-}
-
-.genre-drift-6 {
-  top: 52%;
-  right: 3%;
-  width: 16%;
-  max-width: 205px;
-  animation-delay: -18s;
-}
-
-.genre-drift-6 img {
-  rotate: -5deg;
-}
-
-/* The lower row would have its note clipped by the foot of the panel. */
-.genre-drift-2 .genre-drift-note,
-.genre-drift-4 .genre-drift-note,
-.genre-drift-6 .genre-drift-note {
-  top: auto;
-  bottom: calc(100% + 10px);
-}
-
-/* The right hand covers hang their notes from the right, or they run off. */
-.genre-drift-5 .genre-drift-note,
-.genre-drift-6 .genre-drift-note {
-  left: auto;
-  right: 0;
-}
-
-/*
- * Narrow screens have no room for six covers around a label, so the cluster
- * drops to the four that sit furthest from the centre and shrinks the rest.
- */
-@media (max-width: 899px) {
-  .genre-drift-3,
-  .genre-drift-4 {
-    display: none;
-  }
-
-  .genre-drift-1,
-  .genre-drift-5 {
-    width: 26%;
-  }
-
-  .genre-drift-2,
-  .genre-drift-6 {
-    width: 22%;
-  }
-
-  .genre-drift-note {
-    display: none;
-  }
-}
-
-@keyframes genre-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -14px;
-  }
-}
-
-@keyframes poster-drift-up {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
-}
-
-@keyframes poster-drift-down {
-  from {
-    transform: translateY(-50%);
-  }
-  to {
-    transform: translateY(0);
-  }
+  border-radius: 14px;
 }
 
 /*
@@ -741,8 +475,7 @@ html:has(.panel)[data-snap="on"] .panel {
     animation: none;
   }
 
-  .poster-col,
-  .genre-drift-item {
+  .poster-row {
     animation: none;
   }
 
@@ -755,10 +488,8 @@ html:has(.panel)[data-snap="on"] .panel {
     transition: none;
   }
 
-  .genre-drift-item {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
+  .genre-card-cover {
+    transition: none;
   }
 }
 
@@ -820,68 +551,30 @@ html:has(.panel)[data-snap="on"] .panel {
 
 /* --- Review page layout ---
  *
- * The measure is unchanged at 680px. What moved is where that column sits:
- * a rail is set beside it and the pair is centred together, so the writing
- * lands right of the middle of the screen and the space on the left is doing
- * something instead of being margin.
- *
- * The page is one column until 1024px. There is no room for a rail before
- * that, and the header at the top of the review has just said everything the
- * rail would say.
+ * The artwork and the facts about it sit in a column on the left, sticky on a
+ * wide screen so the cover and score stay in view down a long review; the
+ * writing keeps its 720px measure on the right. Below 1024px it is one column,
+ * cover first. The layout itself is Tailwind in the page; this is only the
+ * stickiness, which needs the header's height.
  */
-
-.review-page {
-  width: 100%;
-  max-width: 680px;
+.review-aside {
+  width: 62%;
+  max-width: 400px;
 }
 
 @media (min-width: 1024px) {
-  /* 190 rail + 64 + 680 measure + 64 + 190 balancing track. The cap used to
-     stop at 934px, which was the two track total; once a third track was added
-     to centre the measure, the container was narrower than its own grid and the
-     only thing that could give was the writing, which collapsed to about 420px.
-     The two 190px tracks are fixed, so the cap has to carry them. */
-  .review-page {
-    max-width: 1188px;
-  }
-
-  /*
-   * Three tracks, not two. The rail and the writing alone left the column
-   * sitting right of centre, because the rail plus its gutter was only ever
-   * added to the left. An empty track of the same width on the right balances
-   * it, so the writing is centred in the viewport and the rail still hangs in
-   * the margin beside it.
-   */
-  .review-offset {
-    display: grid;
-    grid-template-columns: 190px minmax(0, 680px) 190px;
-    gap: 64px;
-    justify-content: center;
-  }
-}
-
-.review-column {
-  min-width: 0;
-}
-
-.review-rail {
-  display: none;
-}
-
-@media (min-width: 1024px) {
-  .review-rail {
-    display: block;
+  .review-aside {
     position: sticky;
     /* Clears the sticky header, which is 65px on this route plus a little air. */
     top: 96px;
-    align-self: start;
-    text-align: right;
-  }
-
-  /* Ranged right, so the rail reads against the gutter and the eye has a
-     single edge running down between it and the writing. */
-  .review-rail > * {
-    justify-content: flex-end;
+    /*
+     * Sized by the screen's height as well as its width, so the whole column
+     * (back link, cover, score, facts) fits in the viewport and the sticky
+     * column never has a bottom you cannot reach. 420px is everything in it
+     * that is not the cover; a 3:4 cover is 4/3 as tall as it is wide.
+     */
+    width: min(32%, 400px, calc((100svh - 96px - 420px) * 0.75));
+    min-width: 220px;
   }
 }
 
